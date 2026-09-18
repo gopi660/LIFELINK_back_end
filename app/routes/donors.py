@@ -186,10 +186,27 @@ def toggle_availability():
 def respond_to_request(request_id):
     user_id = int(get_jwt_identity())
     user = User.query.get(user_id)
-    if not user or not user.donor_profile:
-        return jsonify({'error': 'Only registered donors can respond to requests'}), 403
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
 
     blood_req = BloodRequest.query.get_or_404(request_id)
+
+    # If user doesn't have a donor profile yet, auto-create one so any registered user can step up to donate!
+    if not user.donor_profile:
+        user.role = 'donor'
+        new_profile = DonorProfile(
+            user_id=user.id,
+            blood_group=blood_req.blood_group or 'O+',
+            city=blood_req.city or 'Bangalore',
+            latitude=blood_req.latitude or 12.9716,
+            longitude=blood_req.longitude or 77.5946,
+            availability=True,
+            verified=True
+        )
+        db.session.add(new_profile)
+        db.session.commit()
+        db.session.refresh(user)
+
     data = request.get_json() or {}
     response_choice = data.get('response') # Accepted, Declined, Maybe
 
@@ -214,9 +231,11 @@ def respond_to_request(request_id):
         )
         db.session.add(resp)
 
-    # Update request status if accepted
+    db.session.commit()
+
+    # Update request status accurately
     if response_choice == 'Accepted':
-        accepted_count = DonorResponse.query.filter_by(request_id=request_id, response='Accepted').count() + 1
+        accepted_count = DonorResponse.query.filter_by(request_id=request_id, response='Accepted').count()
         if accepted_count >= blood_req.units:
             blood_req.status = 'Blood Arranged'
         else:
@@ -231,9 +250,13 @@ def respond_to_request(request_id):
             message=f"Donor {user.name} ({user.donor_profile.blood_group}) has accepted your blood request for {blood_req.patient_name} at {blood_req.hospital_name}. Phone: {user.phone}"
         )
         db.session.add(notif)
+        db.session.commit()
 
-    db.session.commit()
-    return jsonify({'message': f"Response recorded: {response_choice}", 'request_status': blood_req.status}), 200
+    return jsonify({
+        'message': f"Response recorded: {response_choice}",
+        'request_status': blood_req.status,
+        'request': blood_req.to_dict()
+    }), 200
 
 
 @donors_bp.route('/public-stats', methods=['GET'])

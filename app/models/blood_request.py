@@ -45,5 +45,7 @@ class BloodRequest(db.Model):
             'requester_name': self.requester.name if self.requester else 'Unknown',
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'accepted_count': len(accepted_responses),
+            'accepted_donor_ids': [r.donor_id for r in accepted_responses],
+            'accepted_user_ids': [r.donor.user_id for r in accepted_responses if r.donor],
             'total_responses_count': self.responses.count()
         }
