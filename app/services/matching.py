@@ -30,19 +30,22 @@ def haversine_distance(lat1, lon1, lat2, lon2):
     r = 6371  # Radius of earth in kilometers
     return round(c * r, 2)
 
-def get_compatible_donors(patient_blood_group, latitude, longitude, limit=20, max_distance_km=50.0):
+def get_compatible_donors(patient_blood_group, latitude, longitude, limit=20, max_distance_km=50.0, only_available=True):
     """
     Find available, verified, unblocked donors compatible with recipient's blood group.
     Calculate distance, sort by distance, and return top 'limit' donors.
     """
     compatible_groups = COMPATIBILITY_MATRIX.get(patient_blood_group.upper(), [patient_blood_group])
     
-    # Query available donors with compatible blood group
-    donors = DonorProfile.query.join(User).filter(
+    # Query donors with compatible blood group
+    query = DonorProfile.query.join(User).filter(
         DonorProfile.blood_group.in_(compatible_groups),
-        DonorProfile.availability == True,
         User.is_blocked == False
-    ).all()
+    )
+    if only_available:
+        query = query.filter(DonorProfile.availability == True)
+        
+    donors = query.all()
 
     matched_donors = []
     for donor in donors:
@@ -61,6 +64,7 @@ def get_compatible_donors(patient_blood_group, latitude, longitude, limit=20, ma
                 'address': donor.address,
                 'distance_km': distance,
                 'verified': donor.verified,
+                'availability': donor.availability,
                 'photo_url': donor.photo_url or f"https://api.dicebear.com/7.x/avataaars/svg?seed=donor{donor.user_id}"
             })
 

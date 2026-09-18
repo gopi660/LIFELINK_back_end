@@ -46,7 +46,7 @@ def seed_database():
         db.session.add_all([requester1, requester2])
         db.session.commit()
 
-        # 3. Sample Donors (Bangalore area)
+        
         sample_donors = [
             {"name": "Dr. Arjun Mehta", "email": "arjun@lifelink.org", "phone": "+91 98765 33333", "bg": "A+", "city": "Bangalore", "address": "Indiranagar, Bangalore", "lat": 12.9784, "lng": 77.6408, "donations": 8},
             {"name": "Vikram Singh", "email": "vikram@lifelink.org", "phone": "+91 98765 44444", "bg": "O-", "city": "Bangalore", "address": "Koramangala, Bangalore", "lat": 12.9352, "lng": 77.6245, "donations": 12},
